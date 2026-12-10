@@ -16,7 +16,7 @@ Mapa spoločných spomienok pre Lauru. Popis pre ľudí, súbory a ovládanie je
 
 - Fotka na celú obrazovku (lightbox): pás predošlá | aktuálna | ďalšia, prst ťahá celý pás (2026-12-10, predtým sa fotka
   iba posunula a vymenila – Lonzimu sa to nepáčilo). Na mobile ťuk na ľavú/pravú tretinu = predošlá/ďalšia fotka,
-  v lightboxe aj v galérii detailu (stred galérie = zväčšiť, stred lightboxu = dvojťuk zoom). Myš zóny nemá.
+  iba v lightboxe (stred = dvojťuk zoom), myš zóny nemá. V galérii v paneli spomienky to Lonzi nechce, ťuk tam iba zväčší fotku.
 
 ## Testovanie
 

@@ -570,13 +570,6 @@
   galTrack.addEventListener("click", (e) => {
     const sl = e.target.closest(".gal-slide");
     const m = curMem();
-    // na mobile ťuk na ľavú / pravú tretinu fotky = predošlá / ďalšia, stred = zväčšiť
-    const r = galTrack.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
-    if (matchMedia("(hover: none)").matches && galTrack.children.length > 1 && (x < 0.3 || x > 0.7)) {
-      const n = galIdx + (x < 0.3 ? -1 : 1);
-      if (n >= 0 && n < galTrack.children.length) { buzz(); setGal(n); storyPhotoChanged(n); }
-      return;
-    }
     if (sl && m && m.photos && m.photos.length) openLightbox(m.photos.map(src), +sl.dataset.i);
   });
   $("#dEdit").addEventListener("click", (e) => {
