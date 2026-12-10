@@ -36,7 +36,8 @@ Spomienky, miesta, nastavenia aj fotky sú v bezplatnom projekte na **supabase.c
 
 Fotky sa pri pridávaní zmenšia (max 1800 px, okolo 300 kB) a **GPS sa z nich odstráni**. Poloha zostane iba v databáze.
 Do bezplatného 1 GB sa tak zmestí približne 2 500 – 3 000 fotiek.
-iPhone fotky typu HEIC Chrome na PC neotvorí, preto ich exportuj ako JPG (alebo na iPhone: Nastavenia → Fotoaparát → Formáty → Najkompatibilnejší).
+iPhone fotky typu HEIC sa dajú vložiť priamo, aj v Chrome na PC: editor si vtedy stiahne prevodník (`vendor/heic-to-1.6.7.js`, ~3 MB, iba raz) a uloží ich ako JPG.
+Live Photo (fotka + krátke video s rovnakým menom, napr. `IMG_1234.HEIC` + `IMG_1234.MOV`) sa nahrá iba ako fotka, video sa preskočí. Videá sa nenahrávajú vôbec.
 
 V záložke **Nastavenia** v editore nastavíš dátum, odkedy ste spolu (počítadlo dní), nadpis a úvodný text, ktorý Laura uvidí pri prvom otvorení.
 

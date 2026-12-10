@@ -14,6 +14,8 @@
   const loadScript = (url) => new Promise((ok, fail) => { const s = document.createElement("script"); s.src = url; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
   const libs = {
     exifr: () => (window.exifr ? Promise.resolve() : loadScript("https://unpkg.com/exifr@7.1.3/dist/lite.umd.js")),
+    // prevod HEIC (fotky z iPhonu) pre prehliadače, ktoré ho nevedia otvoriť (Chrome); ~3 MB, preto až keď treba
+    heic: () => (window.HeicTo ? Promise.resolve() : loadScript("vendor/heic-to-1.6.7.js")),
   };
   libs.exifr().catch(() => {});
 
@@ -49,7 +51,7 @@
         <div class="ed-mode" id="memMode" hidden><span>Upravuješ spomienku</span><button type="button" data-reset>zrušiť</button></div>
         <label class="drop" id="drop">${ic("plus")}Pretiahni sem fotky alebo klikni
           <small>Miesto a dátum sa skúsia načítať priamo z fotky</small>
-          <input type="file" accept="image/*" multiple hidden id="fileIn">
+          <input type="file" accept="image/*,.heic,.heif" multiple hidden id="fileIn">
         </label>
         <div class="ph-grid" id="phGrid"></div>
         <label class="fld"><span>Názov</span><input name="title" required placeholder="napr. Prvé rande"></label>
@@ -315,8 +317,16 @@
   drop.addEventListener("drop", (e) => { e.preventDefault(); addFiles([...e.dataTransfer.files]); });
   fileIn.addEventListener("change", () => { addFiles([...fileIn.files]); fileIn.value = ""; });
 
+  const isHeic = (f) => /\.(heic|heif)$/i.test(f.name) || /^image\/hei[cf]/.test(f.type);
+  const isVideo = (f) => f.type.startsWith("video/") || /\.(mov|mp4|m4v)$/i.test(f.name);
+  const baseName = (f) => f.name.replace(/\.[^.]+$/, "").toLowerCase();
+
   async function decode(file) {
     try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) {}
+    if (isHeic(file)) {
+      await libs.heic();
+      return HeicTo({ blob: file, type: "bitmap" });
+    }
     const url = URL.createObjectURL(file);
     try { const img = new Image(); img.src = url; await img.decode(); return img; } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
   }
@@ -332,7 +342,11 @@
   }
 
   async function addFiles(files) {
-    files = files.filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+    // Live Photo z iPhonu = fotka + krátke video s rovnakým menom (IMG_1234.HEIC + IMG_1234.MOV): berieme iba fotku
+    const images = files.filter((f) => f.type.startsWith("image/") || isHeic(f));
+    const stills = new Set(images.map(baseName));
+    if (files.some((f) => isVideo(f) && !stills.has(baseName(f)))) toast("Videá sa nenahrávajú, iba fotky.", 3500);
+    files = images;
     if (!files.length) return;
     await libs.exifr().catch(() => {});
     let gotGps = F.mem.lat != null, gotDate = !!fMem.elements.date.value;
