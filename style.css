@@ -481,12 +481,18 @@ body.detail-open .leaflet-bottom.leaflet-right { right: calc(var(--gap) + var(--
   opacity: 0; pointer-events: none; transition: opacity 0.3s;
 }
 .lightbox.is-open { opacity: 1; pointer-events: auto; }
-.lb-stage { position: absolute; inset: 0; display: grid; place-items: center; touch-action: none; overflow: hidden; cursor: zoom-out; }
+.lb-stage { position: absolute; inset: 0; touch-action: none; overflow: hidden; cursor: zoom-out; }
+/* pás fotiek: predošlá | aktuálna | ďalšia, medzera 16px (LB_GAP v app.js) */
+.lb-strip { position: absolute; inset: 0; transition: transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; }
+.lb-strip.no-anim { transition: none; }
+.lb-slot { position: absolute; inset: 0; display: grid; place-items: center; }
+.lb-slot:nth-child(1) { transform: translateX(calc(-100% - 16px)); }
+.lb-slot:nth-child(3) { transform: translateX(calc(100% + 16px)); }
 .lb-stage img {
   max-width: min(94vw, 1600px); max-height: 88vh; max-height: 88dvh; border-radius: 18px;
   box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6);
   user-select: none; -webkit-user-drag: none; cursor: zoom-in;
-  transform: scale(0.92); opacity: 0;
+  opacity: 0;
   transition: transform 0.4s var(--ease), opacity 0.3s;
   will-change: transform;
 }

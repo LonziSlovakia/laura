@@ -570,6 +570,13 @@
   galTrack.addEventListener("click", (e) => {
     const sl = e.target.closest(".gal-slide");
     const m = curMem();
+    // na mobile ťuk na ľavú / pravú tretinu fotky = predošlá / ďalšia, stred = zväčšiť
+    const r = galTrack.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    if (matchMedia("(hover: none)").matches && galTrack.children.length > 1 && (x < 0.3 || x > 0.7)) {
+      const n = galIdx + (x < 0.3 ? -1 : 1);
+      if (n >= 0 && n < galTrack.children.length) { buzz(); setGal(n); storyPhotoChanged(n); }
+      return;
+    }
     if (sl && m && m.photos && m.photos.length) openLightbox(m.photos.map(src), +sl.dataset.i);
   });
   $("#dEdit").addEventListener("click", (e) => {
@@ -883,10 +890,16 @@
   storyUI();
 
   /* ---------- Lightbox s pinch zoomom ---------- */
-  const lb = $("#lightbox"), stage = $("#lbStage"), lbImg = $("#lbImg");
-  const LB = { list: [], i: 0, s: 1, x: 0, y: 0 };
+  // Fotky ležia na páse vedľa seba (predošlá | aktuálna | ďalšia). Prst ťahá celý pás, takže
+  // ďalšia fotka prichádza zboku ako pri skutočnom posúvaní. Po dosadnutí sa krajný slot
+  // presunie na druhý koniec a dostane novú fotku (aktuálna fotka ostáva ten istý <img>).
+  const lb = $("#lightbox"), stage = $("#lbStage"), strip = $("#lbStrip");
+  const LB = { list: [], i: 0, s: 1, x: 0, y: 0, slide: null };
+  const LB_GAP = 16; // medzera medzi fotkami na páse
   const ptrs = new Map();
   let gesture = null, lastTap = 0;
+  const lbImg = () => strip.children[1].firstElementChild;
+  const lbW = () => stage.clientWidth + LB_GAP;
 
   function openLightbox(list, i) {
     ST.lbResume = ST.on && !ST.paused;
@@ -897,36 +910,74 @@
     lbShow();
   }
   function closeLightbox() {
+    lbSlideEnd();
     lb.classList.remove("is-open");
     lb.setAttribute("aria-hidden", "true");
     ptrs.clear(); gesture = null;
     if (ST.lbResume) { ST.lbResume = false; storyPhotoChanged(galIdx); storyResume(); }
   }
-  function lbShow() {
-    LB.s = 1; LB.x = 0; LB.y = 0;
-    lbImg.classList.remove("zoomed");
-    lbImg.style.transform = "scale(0.92)";
-    lbImg.src = LB.list[LB.i];
-    requestAnimationFrame(() => requestAnimationFrame(() => apply()));
+  // slot k: 0 = predošlá, 1 = aktuálna, 2 = ďalšia
+  function lbFill(k) {
+    const img = strip.children[k].firstElementChild, url = LB.list[LB.i + k - 1];
+    img.classList.add("no-anim");
+    img.style.transform = "";
+    img.classList.remove("zoomed");
+    img.hidden = !url;
+    if (url) { if (img.getAttribute("src") !== url) img.src = url; } else img.removeAttribute("src");
+  }
+  function lbMeta() {
     $("#lbCount").textContent = LB.list.length > 1 ? `${LB.i + 1} / ${LB.list.length}` : "";
     $("#lbPrev").style.visibility = LB.i > 0 ? "" : "hidden";
     $("#lbNext").style.visibility = LB.i < LB.list.length - 1 ? "" : "hidden";
   }
+  function lbShow() {
+    LB.s = 1; LB.x = 0; LB.y = 0;
+    [0, 1, 2].forEach(lbFill);
+    moveStrip(0, false);
+    const img = lbImg();
+    img.style.transform = "scale(0.92)";
+    requestAnimationFrame(() => requestAnimationFrame(() => { img.classList.remove("no-anim"); apply(); }));
+    lbMeta();
+  }
+  function moveStrip(px, anim) {
+    strip.classList.toggle("no-anim", !anim);
+    strip.style.transform = px ? `translateX(${px}px)` : "";
+  }
+  // posun o jednu fotku (d = -1 / 1); pás dobehne, potom sa sloty prehodia
   function lbGo(d) {
+    lbSlideEnd();
     const n = LB.i + d;
-    if (n < 0 || n >= LB.list.length) { apply(); return; }
-    LB.i = n; buzz(); lbShow();
-    setGal(n, false);
+    if (n < 0 || n >= LB.list.length) { moveStrip(0, true); return; }
+    buzz();
+    if (LB.s > 1.01) { LB.s = 1; LB.x = 0; LB.y = 0; apply(); }
+    moveStrip(-d * lbW(), !reduceMotion());
+    LB.slide = { d, t: setTimeout(lbSlideEnd, reduceMotion() ? 0 : 340) };
+  }
+  function lbSlideEnd() {
+    if (!LB.slide) return;
+    const { d, t } = LB.slide;
+    clearTimeout(t);
+    LB.slide = null;
+    LB.i += d;
+    if (d > 0) strip.appendChild(strip.firstElementChild);
+    else strip.prepend(strip.lastElementChild);
+    LB.s = 1; LB.x = 0; LB.y = 0;
+    moveStrip(0, false);
+    [0, 1, 2].forEach(lbFill);
+    lbMeta();
+    setGal(LB.i, false);
   }
   function clampPan() {
-    const w = lbImg.offsetWidth * LB.s, h = lbImg.offsetHeight * LB.s;
+    const img = lbImg();
+    const w = img.offsetWidth * LB.s, h = img.offsetHeight * LB.s;
     const mx = Math.max(0, (w - innerWidth) / 2 + 20), my = Math.max(0, (h - innerHeight) / 2 + 20);
     LB.x = Math.max(-mx, Math.min(mx, LB.x));
     LB.y = Math.max(-my, Math.min(my, LB.y));
   }
-  function apply(extraX = 0) {
-    lbImg.style.transform = `translate(${LB.x + extraX}px, ${LB.y}px) scale(${LB.s})`;
-    lbImg.classList.toggle("zoomed", LB.s > 1.01);
+  function apply() {
+    const img = lbImg();
+    img.style.transform = `translate(${LB.x}px, ${LB.y}px) scale(${LB.s})`;
+    img.classList.toggle("zoomed", LB.s > 1.01);
   }
   // zoom okolo bodu (súradnice obrazovky)
   function zoomAt(cx, cy, ns) {
@@ -940,14 +991,16 @@
   }
 
   stage.addEventListener("pointerdown", (e) => {
+    lbSlideEnd(); // nový dotyk počas dobiehania: rovno dosadne
     stage.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    lbImg.classList.add("no-anim");
+    lbImg().classList.add("no-anim");
     if (ptrs.size === 2) {
+      moveStrip(0, true);
       const [a, b] = [...ptrs.values()];
       gesture = { type: "pinch", d: Math.hypot(a.x - b.x, a.y - b.y), s: LB.s, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, moved: true };
     } else if (ptrs.size === 1) {
-      gesture = { type: LB.s > 1.01 ? "pan" : "swipe", sx: e.clientX, sy: e.clientY, x: LB.x, y: LB.y, t: Date.now(), moved: false, onImg: e.target === lbImg };
+      gesture = { type: LB.s > 1.01 ? "pan" : "swipe", sx: e.clientX, sy: e.clientY, x: LB.x, y: LB.y, t: Date.now(), moved: false, onImg: e.target === lbImg(), mouse: e.pointerType === "mouse" };
     }
   });
   stage.addEventListener("pointermove", (e) => {
@@ -967,15 +1020,18 @@
       LB.x = gesture.x + dx; LB.y = gesture.y + dy;
       clampPan(); apply();
     } else if (gesture.type === "swipe") {
-      const dx = e.clientX - gesture.sx;
+      let dx = e.clientX - gesture.sx;
       if (Math.abs(dx) > 6) gesture.moved = true;
-      if (LB.list.length > 1) apply(dx * 0.9);
+      if (!gesture.moved) return;
+      // na prvej/poslednej fotke sa pás iba gumovo pritiahne
+      if ((dx > 0 && LB.i === 0) || (dx < 0 && LB.i === LB.list.length - 1)) dx *= 0.3;
+      moveStrip(dx, false);
     }
   });
   const pointerEnd = (e) => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.delete(e.pointerId);
-    lbImg.classList.remove("no-anim");
+    lbImg().classList.remove("no-anim");
     const g = gesture;
     if (!g) return;
     if (g.type === "pinch") {
@@ -985,21 +1041,23 @@
       return;
     }
     gesture = null;
-    if (g.type === "swipe") {
-      const dx = e.clientX - g.sx;
-      if (g.moved && Math.abs(dx) > 60) { lbGo(dx < 0 ? 1 : -1); return; }
-      apply();
+    if (g.type === "swipe" && g.moved) {
+      // stačí potiahnuť o 18 % šírky alebo rýchlo švihnúť
+      const dx = e.clientX - g.sx, v = Math.abs(dx) / Math.max(1, Date.now() - g.t);
+      if (e.type === "pointerup" && (Math.abs(dx) > stage.clientWidth * 0.18 || (Math.abs(dx) > 30 && v > 0.35))) lbGo(dx < 0 ? 1 : -1);
+      else moveStrip(0, true);
+      return;
     }
     if (!g.moved && e.type === "pointerup") {
-      const now = Date.now();
-      if (e.target === lbImg || g.onImg) {
+      const now = Date.now(), x = e.clientX / stage.clientWidth;
+      // na mobile ťuk na ľavú / pravú tretinu = predošlá / ďalšia fotka
+      if (!g.mouse && LB.s <= 1.01 && LB.list.length > 1 && (x < 0.3 || x > 0.7)) { lbGo(x < 0.3 ? -1 : 1); lastTap = 0; return; }
+      if (g.onImg) {
         // dvojklik / dvojťuk = zoom
         if (now - lastTap < 320) { zoomAt(e.clientX, e.clientY, LB.s > 1.01 ? 1 : 2.5); apply(); lastTap = 0; }
         else lastTap = now;
-      } else if (g.type === "swipe" || LB.s <= 1.01) {
-        closeLightbox(); // ťuk mimo fotky zavrie
       } else {
-        closeLightbox();
+        closeLightbox(); // ťuk mimo fotky zavrie
       }
     }
   };
@@ -1007,11 +1065,12 @@
   stage.addEventListener("pointercancel", pointerEnd);
   stage.addEventListener("wheel", (e) => {
     e.preventDefault();
-    lbImg.classList.add("no-anim");
+    const img = lbImg();
+    img.classList.add("no-anim");
     zoomAt(e.clientX, e.clientY, LB.s * Math.exp(-e.deltaY * 0.0022));
     apply();
     clearTimeout(stage._wt);
-    stage._wt = setTimeout(() => lbImg.classList.remove("no-anim"), 120);
+    stage._wt = setTimeout(() => img.classList.remove("no-anim"), 120);
   }, { passive: false });
   $("#lbClose").addEventListener("click", closeLightbox);
   $("#lbPrev").addEventListener("click", () => lbGo(-1));

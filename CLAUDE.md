@@ -14,6 +14,10 @@ Mapa spoločných spomienok pre Lauru. Popis pre ľudí, súbory a ovládanie je
 - HEIC: najprv sa skúsi dekódovanie priamo v prehliadači (Safari to vie), inak sa stiahne `vendor/heic-to-1.6.7.js` (libheif, ~3 MB, ~0,8 MB zbalené).
   Načíta sa až pri prvej HEIC fotke, aby nespomaľoval editor. Výsledok sa ukladá ako JPG (Lonzimu je formát jedno).
 
+- Fotka na celú obrazovku (lightbox): pás predošlá | aktuálna | ďalšia, prst ťahá celý pás (2026-12-10, predtým sa fotka
+  iba posunula a vymenila – Lonzimu sa to nepáčilo). Na mobile ťuk na ľavú/pravú tretinu = predošlá/ďalšia fotka,
+  v lightboxe aj v galérii detailu (stred galérie = zväčšiť, stred lightboxu = dvojťuk zoom). Myš zóny nemá.
+
 ## Testovanie
 
 - Lokálne: `python3 -m http.server <voľný port>` v tomto priečinku, editor na `/?edit`.
