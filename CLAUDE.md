@@ -18,6 +18,13 @@ Mapa spoločných spomienok pre Lauru. Popis pre ľudí, súbory a ovládanie je
   iba posunula a vymenila – Lonzimu sa to nepáčilo). Na mobile ťuk na ľavú/pravú tretinu = predošlá/ďalšia fotka,
   iba v lightboxe (stred = dvojťuk zoom), myš zóny nemá. V galérii v paneli spomienky to Lonzi nechce, ťuk tam iba zväčší fotku.
 
+## Záloha (lokálne, mimo gitu)
+
+- `zaloha/` je v `.gitignore` (Lonzi chcel skripty iba u seba, 17. 12. 2026). Návod je v `zaloha/NAVOD.txt`, testy sú v `node --test zaloha/*.test.js` (používajú falošný Supabase).
+- `node zaloha/zaloha.js` uloží zálohu do `C:\Users\lonzi\Zalohy\Mapa lasky` a ten priečinok nahráva na Google Disk Google Drive pre počítač. Prvý raz stiahne všetko, potom iba chýbajúce fotky a novú verziu dát (`data/<čas>.json`), keď sa niečo zmenilo. Zo zálohy sa nič nemaže. Prihlásenie netreba, lebo dáta aj fotky sú verejné na čítanie.
+- `node zaloha/obnova.js [verzia] [--presne]` sa prihlási ako admin, ukáže rozdiel a až po napísaní OBNOVIŤ nahrá chýbajúce fotky (pred riadkami) a rozdielne riadky. S `--presne` zmaže aj spomienky a miesta, ktoré v zálohe nie sú. Na konci znova prečíta mapu a overí ju.
+- Skripty nad skutočnými dátami spúšťa Lonzi. Pri zmene stĺpcov alebo ukladania fotiek (`photos` = `{src, thumb}` s plnou verejnou adresou) treba upraviť aj `zaloha/spolocne.js`.
+
 ## Testovanie
 
 - Lokálne: `python3 -m http.server <voľný port>` v tomto priečinku, editor na `/?edit`.
