@@ -7,7 +7,7 @@ Stav k 18. 10. 2026.
 
 - **Hosting:** každá stránka je samostatný verejný repozitár na GitHub Pages (účet `LonziSlovakia`):
   - `https://lonzislovakia.github.io/laura/`: mapa spomienok, **beží**. Repozitár `LonziSlovakia/laura`, priečinok `~/projects/laura/mapalasky`.
-  - `https://lonzislovakia.github.io/fulka/`: florbalová liga, **beží** (verejný web; admin cez `?edit` sa ešte robí). Repozitár `LonziSlovakia/fulka`, priečinok `~/projects/fulka`.
+  - `https://ful.upcba.sk/` (predtým `lonzislovakia.github.io/fulka/`, presmeruje): florbalová liga, **beží** (verejný web aj admin cez `?edit`). Repozitár `LonziSlovakia/fulka`, priečinok `~/projects/fulka`.
   - Stránky sú statické (HTML/CSS/JS, bez buildu a bez servera). Dáta a fotky nie sú v repozitári, ale v Supabase.
 - **Databáza:** jeden bezplatný Supabase projekt `lonzi-weby` pre všetky weby.
   - Je bez platobnej karty, takže nemôžu prísť žiadne poplatky. Keď sa minie limit, služba sa iba obmedzí.
@@ -56,6 +56,7 @@ Funkcia je `security definer` a vráti true, ak je prihlásený používateľ ad
 |---|---|---|
 | Lonzi | `bdde0469-2c9d-4c05-b696-00310f73f3a4` | `laura`, `fulka` |
 | Laura | `7641f5b9-3baf-4d3e-bc6c-40d9c4ad508b` | `laura` (insert je v skripte; ak by nemohla zapisovať, spustiť ho ešte raz) |
+| Lonzi, sekundárny účet („Jozef“) | pozri Authentication → Users | `fulka` |
 
 Nový admin: `insert into public.admins (user_id, site) values ('<UID>', 'fulka');`
 
@@ -73,6 +74,15 @@ Overené: anonymný insert, delete aj upload fotky sú odmietnuté.
   - bucket `laura`: verejný, max 8 MB, jpeg/png/webp
 - Skript `supabase/1-fulka.sql` v repozitári `fulka` už bol spustený. Vytvoril 8 tabuliek `fulka_…` (sezóny, tímy, hráči, súpisky, zápasy, góly, nastavenia) a bucket `fulka`.
   Overené: 4 tímy, 16 zápasov, 39 hráčov v súpiskách; anonymný zápis je odmietnutý.
+- Skript `supabase/3-zalohy.sql` (repozitár `fulka`, spustený 3. 11. 2026): tabuľka `fulka_backups` (iba ručné zálohy ako jsonb
+  + jedna poistka `undo`; vidí a maže iba admin), funkcie `fulka_backup`, `fulka_restore`, `fulka_restore_file`, `fulka_undo`
+  (security definer, kontrolujú `is_admin('fulka')`). Žiadne spúšťače na tabuľkách.
+- Skript `supabase/4-terminy-sezony.sql` (repozitár `fulka`, spustený 19. 11. 2026): stĺpce `signup_date`, `draft_date`, `start_date` (typ `date`, smú byť prázdne)
+  v `fulka_seasons` – termíny na stránke „Pripravujeme“. Staré zálohy sa dajú obnoviť ďalej (chýbajúce termíny = prázdne).
+  Tabuľky `laura_*` sa nemenia.
+- Skript `supabase/5-roly-vlastnik.sql` (repozitár `fulka`, spustený 26. 11. 2026): tabuľka `fulka_roles (user_id, role)`
+  (RLS bez pravidiel, mení sa iba v SQL Editore), funkcie `fulka_has_role(text)`, `fulka_is_owner()`, `fulka_my_roles()`; zálohy FULky (`fulka_backups` a funkcie
+  `fulka_backup/restore/restore_file/undo`) potom smie iba admin s rolou `owner`. `admins` ani `is_admin()` sa **nemenia** → `laura` nič nepocíti.
 
 ## Šablóna SQL pre nový web
 
@@ -143,6 +153,7 @@ Bez knižnice `supabase-js`, iba `fetch`:
     - zároveň potvrdí svoj plán, aby ho GitHub po 60 dňoch nevypol
   - Celý projekt je jeden, takže tento budík drží hore aj `fulka`, **druhý netreba**.
   - Keby sa repozitár `laura` niekedy zmazal, budík treba presunúť inam.
+  - Docs Supabase uvádzajú ako typicky dostatočné „niekoľko požiadaviek denne“, budík robí menej. Zatiaľ to funguje, preto ostáva. Ak príde varovný e-mail alebo sa projekt uspí, zmeniť cron na každých 6 hodín: `17 */6 * * *`.
   - Prehľad behov: github.com/LonziSlovakia/laura → Actions → Databáza nespí.
   - Pozor: GitHub vypína plánované workflowy vo verejných repo po 60 dňoch bez aktivity.
 
